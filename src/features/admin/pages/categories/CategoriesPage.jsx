@@ -112,6 +112,12 @@ export default function CategoriesPage() {
                 />
             )}
 
+            <CategoryAttributesDialog
+                open={Boolean(attrsFor)}
+                category={attrsFor}
+                onClose={() => setAttrsFor(null)}
+            />
+
             <ConfirmDialog
                 open={Boolean(deleting)}
                 title="Delete category?"

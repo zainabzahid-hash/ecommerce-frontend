@@ -3,7 +3,10 @@ import AdminTable from '../../components/AdminTable.jsx'
 // how deep a category sits, from its ltree path ("1.4.9" -> 2)
 const depthOf = (c) => (c.path ? String(c.path).split('.').length - 1 : 0)
 
-export default function CategoryTable({ rows = [], parents = [], onEdit, onDelete, onAttributes, ...pagination }) {
+export default function CategoryTable({
+    rows = [], parents = [], total, page, limit, loading,
+    onPageChange, onLimitChange, onEdit, onDelete, onAttributes,
+}) {
     const nameById = Object.fromEntries(parents.map((p) => [p.id, p.name]))
 
     return (
