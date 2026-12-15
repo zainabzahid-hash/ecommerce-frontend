@@ -1,23 +1,15 @@
-import { useEffect, useState } from 'react'
-import { Dialog, DialogTitle, DialogContent, DialogActions, Button, TextField, MenuItem, Alert, Stack } from '@mui/material'
+import { useState } from 'react'
+import { FormDialog } from '../../components/Dialog.jsx'
+import { TextInput, SelectField } from '../../components/Field.jsx'
+import { FormError } from '../../components/Feedback.jsx'
 
-// product = null  -> create mode, product = {...} -> edit mode
-export default function ProductFormDialog({ open, product, categories, onClose, onSave }) {
+export default function ProductFormDialog({ product, categories, onClose, onSave }) {
     const isEdit = Boolean(product)
-    const [name, setName] = useState('')
-    const [description, setDescription] = useState('')
-    const [categoryId, setCategoryId] = useState('')
+    const [name, setName] = useState(product?.name ?? '')
+    const [description, setDescription] = useState(product?.description ?? '')
+    const [categoryId, setCategoryId] = useState(product?.category_id ?? '')
     const [error, setError] = useState('')
     const [saving, setSaving] = useState(false)
-
-    useEffect(() => {
-        if (open) {
-            setName(product?.name ?? '')
-            setDescription(product?.description ?? '')
-            setCategoryId(product?.category_id ?? '')
-            setError('')
-        }
-    }, [open, product])
 
     async function handleSubmit(e) {
         e.preventDefault()
@@ -35,34 +27,17 @@ export default function ProductFormDialog({ open, product, categories, onClose, 
     }
 
     return (
-        <Dialog open={open} onClose={onClose} maxWidth="xs" fullWidth>
-            <DialogTitle>{isEdit ? 'Edit product' : 'New product'}</DialogTitle>
-            <DialogContent>
-                <form id="product-form" onSubmit={handleSubmit}>
-                    <Stack spacing={2} sx={{ pt: 1 }}>
-                        {error && <Alert severity="error">{error}</Alert>}
-                        <TextField label="Name" value={name} onChange={(e) => setName(e.target.value)} autoFocus />
-                        <TextField
-                            label="Description"
-                            value={description}
-                            onChange={(e) => setDescription(e.target.value)}
-                            multiline
-                            minRows={3}
-                        />
-                        <TextField select label="Category" value={categoryId} onChange={(e) => setCategoryId(e.target.value)}>
-                            {categories.map((c) => (
-                                <MenuItem key={c.id} value={c.id}>{c.name}</MenuItem>
-                            ))}
-                        </TextField>
-                    </Stack>
-                </form>
-            </DialogContent>
-            <DialogActions sx={{ px: 3, pb: 2 }}>
-                <Button onClick={onClose}>Cancel</Button>
-                <Button type="submit" form="product-form" variant="contained" disabled={saving}>
-                    {isEdit ? 'Save changes' : 'Create product'}
-                </Button>
-            </DialogActions>
-        </Dialog>
+        <FormDialog
+            title={isEdit ? 'Edit product' : 'New product'}
+            onClose={onClose}
+            onSubmit={handleSubmit}
+            saving={saving}
+            submitLabel={isEdit ? 'Save changes' : 'Create product'}
+        >
+            <FormError message={error} />
+            <TextInput label="Name" value={name} onChange={setName} autoFocus />
+            <TextInput label="Description" value={description} onChange={setDescription} multiline />
+            <SelectField label="Category" value={categoryId} onChange={setCategoryId} options={categories} />
+        </FormDialog>
     )
 }

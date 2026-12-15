@@ -1,5 +1,3 @@
-import { Box, List, ListItemButton, ListItemText } from '@mui/material'
-
 // add a line here for every new admin screen
 const items = [
     { label: 'Categories', href: '/admin' },
@@ -11,32 +9,17 @@ export default function Sidebar() {
     const current = window.location.pathname.replace(/\/$/, '') || '/'
 
     return (
-        <Box
-            component="nav"
-            aria-label="Admin"
-            sx={{
-                width: 220,
-                flexShrink: 0,
-                display: { xs: 'none', md: 'block' },
-                bgcolor: 'background.paper',
-                borderRight: 1,
-                borderColor: 'divider',
-                p: 1.5,
-            }}
-        >
-            <List disablePadding>
-                {items.map((item) => (
-                    <ListItemButton
-                        key={item.href}
-                        component="a"
-                        href={item.href}
-                        selected={current === item.href}
-                        sx={{ borderRadius: 2, '&.Mui-selected': { bgcolor: 'primary.light', color: 'primary.main' } }}
-                    >
-                        <ListItemText primary={item.label} />
-                    </ListItemButton>
-                ))}
-            </List>
-        </Box>
+        <nav aria-label="Admin" className="hidden w-[220px] shrink-0 box-content border-r border-divider bg-white p-3 md:block">
+            {items.map(({ label, href }) => (
+                <a
+                    key={href}
+                    href={href}
+                    aria-current={current === href ? 'page' : undefined}
+                    className="block rounded-2xl px-4 py-3 transition-colors hover:bg-black/4 aria-[current=page]:bg-primary-light aria-[current=page]:text-primary"
+                >
+                    {label}
+                </a>
+            ))}
+        </nav>
     )
 }

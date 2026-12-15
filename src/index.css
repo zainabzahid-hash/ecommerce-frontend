@@ -1,4 +1,152 @@
+@import "tailwindcss";
+
+@theme {
+  --breakpoint-sm: 600px;
+  --breakpoint-md: 900px;
+  --color-primary: #1f6f5c;
+  --color-primary-light: #e4f1ec;
+  --color-danger: #a8322d;
+  --color-ink: #1c2420;
+  --color-muted: #66726b;
+  --color-divider: #dde2de;
+  --font-sans: "Trebuchet MS", "Segoe UI", system-ui, sans-serif;
+  --font-serif: Georgia, serif;
+  --shadow-menu: 0 5px 5px -3px rgb(0 0 0 / 20%), 0 8px 10px 1px rgb(0 0 0 / 14%), 0 3px 14px 2px rgb(0 0 0 / 12%);
+  --shadow-dialog: 0 11px 15px -7px rgb(0 0 0 / 20%), 0 24px 38px 3px rgb(0 0 0 / 14%), 0 9px 46px 8px rgb(0 0 0 / 12%);
+}
+
 html, body, #root {
   min-height: 100%;
-  margin: 0;
+}
+
+/* Keep the storefront's native counter appearance. */
+.counter {
+  all: revert;
+  vertical-align: top;
+}
+
+@layer components {
+  .btn {
+    @apply inline-flex min-w-16 cursor-pointer items-center justify-center rounded-lg px-2 py-1.5 align-middle text-sm leading-[1.75] font-medium text-primary transition-colors hover:bg-primary/4 disabled:pointer-events-none disabled:text-black/26;
+  }
+
+  .btn-primary {
+    @apply bg-primary px-4 text-white hover:bg-[#154d40] disabled:bg-black/12;
+  }
+
+  .btn-danger {
+    @apply bg-danger px-4 text-white hover:bg-[#75231f] disabled:bg-black/12;
+  }
+
+  dialog .btn {
+    @apply relative isolate;
+  }
+
+  .admin-table {
+    @apply w-full text-left text-sm leading-[1.43];
+  }
+
+  .admin-table :is(th, td) {
+    @apply box-content border-b border-[#fafbfb] p-4 align-middle;
+  }
+
+  .admin-table th {
+    @apply text-[13px] leading-6 font-semibold text-muted;
+  }
+
+  .admin-table tr:has(button):hover {
+    @apply bg-black/4;
+  }
+
+  .admin-table .btn {
+    @apply px-[5px] py-1 text-[0.8125rem];
+  }
+
+  .field {
+    @apply relative rounded-lg text-base leading-[1.4375] text-ink;
+  }
+
+  .field::before {
+    content: "";
+    @apply pointer-events-none absolute inset-0 rounded-lg border border-black/23;
+  }
+
+  .field:hover::before {
+    @apply border-ink;
+  }
+
+  .field:is(:focus-within, :has(select:open))::before {
+    @apply border-2 border-primary;
+    top: -0.5px;
+  }
+
+  .field:has(:disabled)::before {
+    @apply border-black/26;
+  }
+
+  .field label {
+    @apply pointer-events-none absolute top-0 left-3.5 max-w-[calc(100%-28px)] origin-top-left translate-y-[9px] truncate bg-white text-muted transition-transform;
+  }
+
+  .field:is(:focus-within, :has(select:open)) label, .field .filled {
+    @apply -translate-y-[9px] scale-75;
+    box-shadow: 6px 0 white, -6px 0 white;
+  }
+
+  .field:is(:focus-within, :has(select:open)) label {
+    @apply text-primary;
+  }
+
+  .field:has(:disabled) label {
+    @apply text-black/38;
+  }
+
+  .admin-select {
+    @apply block appearance-none;
+  }
+
+  .admin-select:open + svg {
+    @apply rotate-180;
+  }
+
+  /* Use the native picker on browsers without customizable selects. */
+  @supports (appearance: base-select) {
+    .admin-select, .admin-select::picker(select) {
+      appearance: base-select;
+    }
+
+    .field .admin-select {
+      @apply py-[8.5px];
+    }
+
+    .admin-select::picker-icon, .admin-select option::checkmark {
+      display: none;
+    }
+
+    .admin-select::picker(select) {
+      @apply m-0 max-h-[calc(100dvh-96px)] rounded-lg border-0 bg-white py-2 text-left text-base text-ink shadow-menu;
+      min-width: anchor-size(width);
+    }
+
+    .admin-select option {
+      @apply min-h-12 cursor-pointer px-4 py-1.5 text-left hover:bg-black/4 checked:bg-primary/8 focus-visible:bg-black/12 sm:min-h-9;
+    }
+  }
+
+  .chip {
+    @apply inline-flex h-6 max-w-full items-center rounded-full bg-black/8 px-2 align-middle text-[0.8125rem] leading-normal whitespace-nowrap;
+  }
+
+  .chip-primary {
+    @apply bg-primary-light text-primary;
+  }
+}
+
+body:has(dialog[open]) {
+  overflow: hidden;
+}
+
+@keyframes progress {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(300%); }
 }

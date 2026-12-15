@@ -1,23 +1,19 @@
-import { AppBar, Toolbar, Typography, Chip, Box } from '@mui/material'
 import Sidebar from './Sidebar.jsx'
 
-// header + sidebar + content area, shared by every admin screen
 export default function AdminLayout({ children }) {
     return (
-        <Box sx={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
-            <AppBar position="sticky" color="inherit" elevation={0} sx={{ borderBottom: 1, borderColor: 'divider' }}>
-                <Toolbar sx={{ gap: 1.5 }}>
-                    <Typography sx={{ font: '700 20px Georgia, serif', color: 'primary.main' }}>Shop</Typography>
-                    <Chip size="small" label="Admin" />
-                </Toolbar>
-            </AppBar>
+        <div className="flex min-h-screen flex-col">
+            <header className="sticky top-0 z-10 flex min-h-14 items-center gap-3 border-b border-divider bg-white px-4 box-content landscape:min-h-12 sm:min-h-16 sm:px-6 sm:landscape:min-h-16">
+                <p className="font-serif text-xl leading-[normal] font-bold text-primary">Shop</p>
+                <span className="chip text-ink">Admin</span>
+            </header>
 
-            <Box sx={{ display: 'flex', flex: 1 }}>
+            <div className="flex flex-1">
                 <Sidebar />
-                <Box component="main" sx={{ flex: 1, minWidth: 0, p: { xs: 2, md: 4 } }}>
-                    <Box sx={{ maxWidth: 1100, mx: 'auto' }}>{children}</Box>
-                </Box>
-            </Box>
-        </Box>
+                <main className="min-w-0 flex-1 p-4 md:p-8">
+                    <div className="mx-auto max-w-[1100px]">{children}</div>
+                </main>
+            </div>
+        </div>
     )
 }

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Box, Typography, Button, Snackbar, Alert } from '@mui/material'
+import PageHeader from '../../components/PageHeader.jsx'
+import { Toast } from '../../components/Feedback.jsx'
 import { attributeApi } from '../../api/attributeApi.js'
 import ConfirmDialog from '../../components/ConfirmDialog.jsx'
 import AttributeTable from './AttributeTable.jsx'
@@ -11,7 +12,7 @@ export default function AttributesPage() {
     const [total, setTotal] = useState(0)
     const [page, setPage] = useState(0)
     const [limit, setLimit] = useState(10)
-    const [loading, setLoading] = useState(false)
+    const [loading, setLoading] = useState(true)
 
     const [formOpen, setFormOpen] = useState(false)
     const [editing, setEditing] = useState(null)
@@ -24,20 +25,20 @@ export default function AttributesPage() {
     const notify = (message, severity = 'success') => setToast({ message, severity })
 
     // ---------- load ----------
-    const load = useCallback(async () => {
-        setLoading(true)
-        try {
-            const list = await attributeApi.getAll({ page: page + 1, limit })
+    const load = useCallback(() => {
+        return attributeApi.getAll({ page: page + 1, limit }).then((list) => {
             setRows(list.data)
             setTotal(list.meta.total)
-        } catch (err) {
-            notify(err.message, 'error')
-        } finally {
-            setLoading(false)
-        }
+        }).catch((err) => notify(err.message, 'error'))
+          .finally(() => setLoading(false))
     }, [page, limit])
 
     useEffect(() => { load() }, [load])
+
+    function reload() {
+        setLoading(true)
+        return load()
+    }
 
     // ---------- open dialogs ----------
     function openCreate() { setEditing(null); setFormOpen(true) }
@@ -53,7 +54,7 @@ export default function AttributesPage() {
             notify('Attribute created')
         }
         setFormOpen(false)
-        load()
+        reload()
     }
 
     // ---------- delete (soft delete) ----------
@@ -61,6 +62,7 @@ export default function AttributesPage() {
         try {
             await attributeApi.remove(deleting.id)
             notify('Attribute deleted')
+            setLoading(true)
             if (rows.length === 1 && page > 0) setPage(page - 1)
             else load()
         } catch (err) {
@@ -72,13 +74,12 @@ export default function AttributesPage() {
 
     return (
         <>
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, mb: 3, flexWrap: 'wrap' }}>
-                <Box sx={{ flex: 1 }}>
-                    <Typography variant="h5">Attributes</Typography>
-                    <Typography color="text.secondary">Things that make variants different, like Colour or Size.</Typography>
-                </Box>
-                <Button variant="contained" onClick={openCreate}>New attribute</Button>
-            </Box>
+            <PageHeader
+                title="Attributes"
+                description="Things that make variants different, like Colour or Size."
+                action="New attribute"
+                onCreate={openCreate}
+            />
 
             <AttributeTable
                 rows={rows}
@@ -86,25 +87,27 @@ export default function AttributesPage() {
                 page={page}
                 limit={limit}
                 loading={loading}
-                onPageChange={setPage}
-                onLimitChange={(n) => { setLimit(n); setPage(0) }}
+                onPageChange={(p) => { setLoading(true); setPage(p) }}
+                onLimitChange={(n) => { setLoading(true); setLimit(n); setPage(0) }}
                 onValues={(a) => setValuesId(a.id)}
                 onEdit={openEdit}
                 onDelete={setDeleting}
             />
 
-            <AttributeFormDialog
-                open={formOpen}
-                attribute={editing}
-                onClose={() => setFormOpen(false)}
-                onSave={handleSave}
-            />
-            <AttributeValuesDialog
-                open={Boolean(valuesAttribute)}
-                attribute={valuesAttribute}
-                onClose={() => setValuesId(null)}
-                onChanged={load}
-            />
+            {formOpen && (
+                <AttributeFormDialog
+                    attribute={editing}
+                    onClose={() => setFormOpen(false)}
+                    onSave={handleSave}
+                />
+            )}
+            {valuesAttribute && (
+                <AttributeValuesDialog
+                    attribute={valuesAttribute}
+                    onClose={() => setValuesId(null)}
+                    onChanged={reload}
+                />
+            )}
 
             <ConfirmDialog
                 open={Boolean(deleting)}
@@ -114,9 +117,7 @@ export default function AttributesPage() {
                 onClose={() => setDeleting(null)}
             />
 
-            <Snackbar open={Boolean(toast)} autoHideDuration={3500} onClose={() => setToast(null)}>
-                {toast ? <Alert severity={toast.severity} variant="filled" onClose={() => setToast(null)}>{toast.message}</Alert> : undefined}
-            </Snackbar>
+            <Toast toast={toast} setToast={setToast} />
         </>
     )
 }
