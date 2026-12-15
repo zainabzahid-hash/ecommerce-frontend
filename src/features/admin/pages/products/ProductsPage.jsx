@@ -1,131 +1,89 @@
-import { useCallback, useEffect, useState } from 'react'
-import PageHeader from '../../components/PageHeader.jsx'
-import { Toast } from '../../components/Feedback.jsx'
-import { SelectField } from '../../components/Field.jsx'
+import { useCallback, useState } from 'react'
+import { Boxes, Upload } from 'lucide-react'
 import { productApi } from '../../api/productApi.js'
-import { categoryApi } from '../../api/categoryApi.js'
+import { pageInfo, priceText } from '../../api/catalogue.js'
+import { useDebounced, useResource } from '../../hooks/useCatalogue.js'
+import PageHeader from '../../components/PageHeader.jsx'
 import ConfirmDialog from '../../components/ConfirmDialog.jsx'
+import Dialog from '../../components/Dialog.jsx'
+import { Toast } from '../../components/Feedback.jsx'
+import { ProductImage, SearchField } from '../../components/Field.jsx'
 import ProductTable from './ProductTable.jsx'
 import ProductFormDialog from './ProductFormDialog.jsx'
+import ImportDialog from './ImportDialog.jsx'
 
 export default function ProductsPage() {
-    const [rows, setRows] = useState([])
-    const [categories, setCategories] = useState([]) // for the dropdown + category names
-    const [total, setTotal] = useState(0)
     const [page, setPage] = useState(0)
     const [limit, setLimit] = useState(10)
-    const [categoryId, setCategoryId] = useState('') // '' = all categories
-    const [loading, setLoading] = useState(true)
+    const [search, setSearch] = useState('')
+    const query = useDebounced(search.trim())
+    const [modal, setModal] = useState(null)
+    const [toast, setToast] = useState('')
+    const { type, item } = modal ?? {}
+    const close = () => setModal(null)
+    const open = (type, item) => setModal({ type, item })
 
-    const [formOpen, setFormOpen] = useState(false)
-    const [editing, setEditing] = useState(null)
-    const [deleting, setDeleting] = useState(null)
-    const [toast, setToast] = useState(null)
+    const resource = useResource(useCallback(() =>
+        productApi.getAll({ page: page + 1, limit, search: query || undefined }), [page, limit, query]))
+    const rows = resource.data?.data ?? []
+    const total = resource.data ? pageInfo(resource.data).total : 0
 
-    const notify = (message, severity = 'success') => setToast({ message, severity })
-
-    const load = useCallback(() => {
-        return Promise.all([
-            productApi.getAll({ page: page + 1, limit, ...(categoryId && { category_id: categoryId }) }),
-            categoryApi.getAll({ page: 1, limit: 100 }),
-        ]).then(([list, cats]) => {
-            setRows(list.data)
-            setTotal(list.meta.total)
-            setCategories(cats.data)
-        }).catch((err) => notify(err.message, 'error'))
-          .finally(() => setLoading(false))
-    }, [page, limit, categoryId])
-
-    useEffect(() => { load() }, [load])
-
-    function reload() {
-        setLoading(true)
-        return load()
+    function refresh() {
+        setSearch('')
+        setPage(0)
+        resource.reload()
     }
 
-    function openCreate() { setEditing(null); setFormOpen(true) }
-    function openEdit(product) { setEditing(product); setFormOpen(true) }
-
-    async function handleSave(values) {
-        if (editing) {
-            await productApi.update(editing.id, values)
-            notify('Product updated')
-        } else {
-            await productApi.create(values)
-            notify('Product created')
-        }
-        setFormOpen(false)
-        reload()
+    async function save(values) {
+        if (item) await productApi.update(item.id, values)
+        else await productApi.create(values)
+        close()
+        setToast(item ? 'Product updated' : 'Product created')
+        if (item) resource.reload()
+        else refresh()
     }
 
-    async function handleDelete() {
-        try {
-            await productApi.remove(deleting.id)
-            notify('Product deleted')
-            setLoading(true)
-            if (rows.length === 1 && page > 0) setPage(page - 1)
-            else load()
-        } catch (err) {
-            notify(err.message, 'error')
-        } finally {
-            setDeleting(null)
-        }
+    async function remove() {
+        await productApi.remove(item.id)
+        close()
+        setToast('Product deleted')
+        if (rows.length === 1 && page) setPage(page - 1)
+        else resource.reload()
     }
 
     return (
         <>
-            <PageHeader
-                title="Products"
-                description="Add and manage what the shop sells."
-                action="New product"
-                onCreate={openCreate}
-            />
-
-            <div className="mb-4 max-w-80">
-                <SelectField
-                    label="Filter by category"
-                    value={categoryId}
-                    onChange={(id) => { setLoading(true); setCategoryId(id); setPage(0) }}
-                    helper={categoryId ? 'Includes products of its sub-categories.' : undefined}
-                    emptyLabel="All categories"
-                    options={categories.map((c) => ({
-                        id: c.id,
-                        name: '\u00A0\u00A0'.repeat(c.path ? String(c.path).split('.').length - 1 : 0) + c.name,
-                    }))}
-                />
-            </div>
-
-            <ProductTable
-                emptyText={categoryId ? 'No products in this category.' : undefined}
-                rows={rows}
-                categories={categories}
-                total={total}
-                page={page}
-                limit={limit}
-                loading={loading}
-                onPageChange={(p) => { setLoading(true); setPage(p) }}
-                onLimitChange={(n) => { setLoading(true); setLimit(n); setPage(0) }}
-                onEdit={openEdit}
-                onDelete={setDeleting}
-            />
-
-            {formOpen && (
-                <ProductFormDialog
-                    product={editing}
-                    categories={categories}
-                    onClose={() => setFormOpen(false)}
-                    onSave={handleSave}
-                />
+            <PageHeader title="Products" description="Manage product details, images and base prices."
+                action="New product" onCreate={() => open('form')}>
+                <button className="btn btn-outline" onClick={() => open('import')}><Upload />Import CSV</button>
+            </PageHeader>
+            <section className="panel overflow-hidden">
+                <div className="toolbar">
+                    <SearchField placeholder="Search products by name" value={search} onChange={(value) => { setSearch(value); setPage(0) }} />
+                    {resource.data && <span className="ml-auto text-muted">{total} {total === 1 ? 'product' : 'products'}</span>}
+                </div>
+                <ProductTable rows={rows} resource={resource} open={open}
+                    pagination={{ page, limit, total, onPageChange: setPage, onLimitChange: (n) => { setPage(0); setLimit(n) } }} />
+            </section>
+            {type === 'form' && <ProductFormDialog product={item} onClose={close} onSave={save} />}
+            {type === 'import' && <ImportDialog onClose={close} onImported={refresh} />}
+            {type === 'delete' && <ConfirmDialog title="Delete product?" message={`“${item.name}” and its variants will no longer appear in the catalogue.`}
+                onConfirm={remove} onClose={close} />}
+            {type === 'details' && (
+                <Dialog title={item.name} onClose={close} actions={<>
+                    <button className="btn btn-outline" onClick={() => open('form', item)}>Edit product</button>
+                    <a className="btn btn-primary" href={`/admin/variants?product_id=${item.id}`}><Boxes />View variants</a>
+                </>}>
+                    <div className="flex items-start gap-4">
+                        <ProductImage url={item.image_url} large />
+                        <div className="min-w-0 space-y-2 wrap-anywhere">
+                            <p className="hint">ID · {item.id}</p>
+                            <strong className="block text-lg">{priceText(item.price)}</strong>
+                            <p className="whitespace-pre-line text-muted">{item.description || 'No description'}</p>
+                        </div>
+                    </div>
+                </Dialog>
             )}
-
-            <ConfirmDialog
-                open={Boolean(deleting)}
-                title="Delete product?"
-                message={deleting ? `"${deleting.name}" will be removed. This cannot be undone.` : ''}
-                onConfirm={handleDelete}
-                onClose={() => setDeleting(null)}
-            />
-
             <Toast toast={toast} setToast={setToast} />
         </>
     )

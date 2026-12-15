@@ -1,18 +1,28 @@
+import { useState } from 'react'
+import { ChevronRight, PanelLeft, RefreshCw } from 'lucide-react'
 import Sidebar from './Sidebar.jsx'
 
-export default function AdminLayout({ children }) {
+export default function AdminLayout({ screens, current, onRefresh, children }) {
+    const [compact, setCompact] = useState(false)
     return (
-        <div className="flex min-h-screen flex-col">
-            <header className="sticky top-0 z-10 flex min-h-14 items-center gap-3 border-b border-divider bg-white px-4 box-content landscape:min-h-12 sm:min-h-16 sm:px-6 sm:landscape:min-h-16">
-                <p className="font-serif text-xl leading-[normal] font-bold text-primary">Shop</p>
-                <span className="chip text-ink">Admin</span>
-            </header>
-
-            <div className="flex flex-1">
-                <Sidebar />
-                <main className="min-w-0 flex-1 p-4 md:p-8">
-                    <div className="mx-auto max-w-[1100px]">{children}</div>
-                </main>
+        <div className="admin flex min-h-screen bg-[#f6f8f7] text-ink">
+            <Sidebar screens={screens} current={current} compact={compact} />
+            <div className="min-w-0 flex-1">
+                <header className="flex h-16 items-center gap-3 border-b border-divider bg-white px-4 md:px-8">
+                    <button className="icon-btn hidden md:flex" onClick={() => setCompact(!compact)} aria-label="Toggle sidebar" aria-expanded={!compact}>
+                        <PanelLeft />
+                    </button>
+                    <div className="hidden h-5 border-l border-divider md:mr-2 md:block" />
+                    <div className="flex items-center gap-2 text-sm">
+                        <span className="text-muted">Catalogue</span>
+                        <ChevronRight size={15} className="text-[#96a49d]" />
+                        <span className="font-semibold">{current.label}</span>
+                    </div>
+                    <button className="btn ml-auto text-muted" onClick={onRefresh} aria-label="Refresh page">
+                        <RefreshCw size={16} /><span className="hidden sm:block">Refresh</span>
+                    </button>
+                </header>
+                <main className="mx-auto max-w-[1380px] px-4 pt-7 pb-28 sm:px-7 md:p-9 lg:p-11">{children}</main>
             </div>
         </div>
     )

@@ -1,76 +1,45 @@
-function Pagination({ total, page, limit, onPageChange, onLimitChange }) {
-    const from = total === 0 ? 0 : page * limit + 1
-    const to = Math.min(total, (page + 1) * limit)
-    const format = (n) => n.toLocaleString('en-US')
+import { ChevronLeft, ChevronRight, LoaderCircle, SearchX } from 'lucide-react'
+import { FormError } from './Feedback.jsx'
 
+export function Pagination({ total, page, limit, onPageChange, onLimitChange }) {
     return (
-        <div className="overflow-auto">
-            <div className="flex min-h-[52px] min-w-max items-center justify-end pr-0.5 pl-4 text-sm leading-[1.43] sm:pl-6">
-                <label className="flex items-center">
-                    Rows per page:
-                    <span className="relative mr-8 ml-2">
-                        <select
-                            className="admin-select w-12 cursor-pointer pt-1 pb-[5px] pr-6 pl-2 text-right leading-[1.4375] [text-align-last:right] focus:bg-black/12"
-                            value={limit}
-                            onChange={(e) => onLimitChange(Number(e.target.value))}
-                        >
-                            {[5, 10, 25].map((n) => <option key={n}>{n}</option>)}
-                        </select>
-                        <svg className="pointer-events-none absolute top-1/2 right-0 size-6 -translate-y-1/2 fill-black/54" viewBox="0 0 24 24" aria-hidden="true">
-                            <path d="M7 10h10l-5 5z" />
-                        </svg>
-                    </span>
-                </label>
-                <span className="mr-5">{format(from)}–{format(to)} of {format(total)}</span>
-                {[-1, 1].map((step) => (
-                    <button
-                        key={step}
-                        aria-label={step < 0 ? 'Go to previous page' : 'Go to next page'}
-                        disabled={step < 0 ? page === 0 : to >= total}
-                        className="inline-flex size-10 cursor-pointer items-center justify-center rounded-full hover:bg-black/4 disabled:pointer-events-none disabled:text-black/26"
-                        onClick={() => onPageChange(page + step)}
-                    >
-                        <svg className="size-6 fill-current" viewBox="0 0 24 24" aria-hidden="true">
-                            <path d={step < 0 ? 'M14 5.5l-6 6 6 6 1.41-1.41-4.58-4.59 4.58-4.59Z' : 'M10 5.75l6 6-6 6-1.41-1.41 4.58-4.59-4.58-4.59Z'} />
-                        </svg>
-                    </button>
-                ))}
+        <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-divider px-5 py-3 text-xs text-muted">
+            <label className="flex items-center gap-2">Rows per page
+                <select className="rounded-md border border-divider bg-white px-2 py-1.5 font-semibold text-ink" value={limit}
+                    onChange={(e) => onLimitChange(Number(e.target.value))}>
+                    {[5, 10, 25, 50, 100].map((n) => <option key={n}>{n}</option>)}
+                </select>
+            </label>
+            <div className="flex items-center gap-1.5">
+                <span className="mr-2 tabular-nums">{total ? page * limit + 1 : 0}–{Math.min(total, (page + 1) * limit)} of {total}</span>
+                <button className="icon-btn size-8 border border-divider" aria-label="Previous page" disabled={!page} onClick={() => onPageChange(page - 1)}><ChevronLeft /></button>
+                <button className="icon-btn size-8 border border-divider" aria-label="Next page" disabled={(page + 1) * limit >= total} onClick={() => onPageChange(page + 1)}><ChevronRight /></button>
             </div>
-        </div>
+        </footer>
     )
 }
 
-export default function AdminTable({ loading, headings, actionsWidth, emptyText, children, ...pagination }) {
+export default function AdminTable({ headings, resource, emptyText, children, pagination }) {
+    const { loading, error, reload } = resource
+    if (error) return <div className="p-5"><FormError message={error} retry={reload} /></div>
+    if (loading) return <div role="status" className="flex justify-center gap-2 p-12 text-muted"><LoaderCircle className="animate-spin" size={18} />Loading…</div>
     return (
-        <div className="rounded-xl border border-divider bg-white text-ink">
-            {loading && (
-                <div role="progressbar" aria-label="Loading" className="h-1 overflow-hidden bg-primary/30">
-                    <div className="h-full w-1/3 animate-[progress_1.5s_infinite] bg-primary" />
-                </div>
-            )}
+        <>
             <div className="overflow-x-auto">
-                <table className="admin-table" aria-busy={loading}>
-                    <thead>
-                        <tr>
-                            {headings.map((name) => (
-                                <th key={name} className={name === 'ID' ? 'w-20' : undefined}>{name}</th>
-                            ))}
-                            <th className="text-right" style={{ width: actionsWidth }}>Actions</th>
-                        </tr>
-                    </thead>
+                <table className="admin-table">
+                    <thead><tr>{headings.map((name) => <th key={name} className={name === 'Actions' ? 'text-right' : ''}>{name}</th>)}</tr></thead>
                     <tbody>
-                        {children}
-                        {!loading && children.length === 0 && (
-                            <tr>
-                                <td colSpan={headings.length + 1}>
-                                    <p className="py-8 text-center text-base">{emptyText}</p>
-                                </td>
-                            </tr>
+                        {children.length ? children : (
+                            <tr><td colSpan={headings.length}>
+                                <div className="flex flex-col items-center gap-3 py-10 text-center text-muted">
+                                    <SearchX size={29} strokeWidth={1.5} />{emptyText}
+                                </div>
+                            </td></tr>
                         )}
                     </tbody>
                 </table>
             </div>
-            <Pagination {...pagination} />
-        </div>
+            {pagination && <Pagination {...pagination} />}
+        </>
     )
 }

@@ -1,11 +1,16 @@
-export default function PageHeader({ title, description, action, onCreate }) {
+import { Plus } from 'lucide-react'
+
+export default function PageHeader({ title, description, action, onCreate, children }) {
     return (
-        <div className="mb-6 flex flex-wrap items-center gap-4">
-            <div className="flex-1">
-                <h1 className="font-serif text-2xl leading-[1.334] font-bold">{title}</h1>
-                <p>{description}</p>
+        <div className="mb-7 flex flex-wrap items-center justify-between gap-4">
+            <div>
+                <h1 className="font-serif text-[32px] leading-tight font-bold tracking-tight sm:text-4xl">{title}</h1>
+                <p className="mt-1.5 text-sm text-muted sm:text-[15px]">{description}</p>
             </div>
-            <button className="btn btn-primary" onClick={onCreate}>{action}</button>
+            <div className="flex flex-wrap items-center gap-2.5">
+                {children}
+                {action && <button className="btn btn-primary" onClick={onCreate}><Plus />{action}</button>}
+            </div>
         </div>
     )
 }

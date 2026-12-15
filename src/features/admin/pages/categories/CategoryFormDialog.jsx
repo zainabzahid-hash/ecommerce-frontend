@@ -1,50 +1,22 @@
 import { useState } from 'react'
 import { FormDialog } from '../../components/Dialog.jsx'
-import { TextInput, SelectField } from '../../components/Field.jsx'
-import { FormError } from '../../components/Feedback.jsx'
+import { Field, TextInput } from '../../components/Field.jsx'
 
-export default function CategoryFormDialog({ category, parents, onClose, onSave }) {
-    const isEdit = Boolean(category)
+export default function CategoryFormDialog({ category, parent, parents, onClose, onSave }) {
     const [name, setName] = useState(category?.name ?? '')
-    const [parentId, setParentId] = useState(category?.parent_id ?? '')
-    const [error, setError] = useState('')
-    const [saving, setSaving] = useState(false)
-
-    async function handleSubmit(e) {
-        e.preventDefault()
-        if (!name.trim()) {
-            setError('Enter a category name.')
-            return
-        }
-        setSaving(true)
-        try {
-            await onSave({ name: name.trim(), parent_id: parentId === '' ? null : parentId })
-        } catch (err) {
-            setError(err.message)
-        } finally {
-            setSaving(false)
-        }
-    }
+    const [parentId, setParentId] = useState(parent?.id ?? category?.parent_id ?? '')
 
     return (
-        <FormDialog
-            title={isEdit ? 'Rename category' : 'New category'}
-            onClose={onClose}
-            onSubmit={handleSubmit}
-            saving={saving}
-            submitLabel={isEdit ? 'Save changes' : 'Create category'}
-        >
-            <FormError message={error} />
-            <TextInput label="Name" value={name} onChange={setName} autoFocus />
-            <SelectField
-                label="Parent category"
-                value={parentId}
-                onChange={setParentId}
-                options={parents}
-                emptyLabel="None (top level)"
-                disabled={isEdit}
-                helper={isEdit ? 'The parent cannot be changed here.' : 'Leave empty to create a top-level category.'}
-            />
+        <FormDialog title={category ? 'Rename category' : 'New category'} onClose={onClose}
+            submitLabel={category ? 'Save changes' : 'Create category'}
+            onSave={() => onSave({ name: name.trim(), parent_id: parentId || null })}>
+            <TextInput label="Category name" value={name} onChange={setName} maxLength={255} required pattern=".*\S.*" data-autofocus />
+            <Field label="Parent category" hint={category ? 'The parent cannot be changed.' : 'Choose top level to create a root category.'}>
+                <select className="control" value={parentId} onChange={(e) => setParentId(e.target.value)} disabled={Boolean(category)}>
+                    <option value="">Top level</option>
+                    {parents.map((p) => <option key={p.id} value={p.id}>{[...p.ancestors, p].map((c) => c.name).join(' / ')}</option>)}
+                </select>
+            </Field>
         </FormDialog>
     )
 }

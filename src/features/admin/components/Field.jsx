@@ -1,64 +1,43 @@
-import { useId } from 'react'
+import { useState } from 'react'
+import { ImageOff, Search, X } from 'lucide-react'
 
-function Field({ label, filled, helper, disabled, children }) {
-    const id = useId()
-    const color = disabled ? 'text-black/38' : 'text-muted'
+export function Field({ label, hint, children }) {
+    return <label className="field">{label}{children}{hint && <span className="hint">{hint}</span>}</label>
+}
 
+export function TextInput({ label, hint, value, onChange, ...props }) {
     return (
-        <div className="min-w-0 flex-1">
-            <div className="field group">
-                {children(id)}
-                <label htmlFor={id} className={filled ? 'filled' : undefined}>
-                    {label}
-                </label>
-            </div>
-            {helper && <p id={id + '-help'} className={`mx-3.5 mt-1 text-xs leading-[1.66] ${color}`}>{helper}</p>}
+        <Field label={label} hint={hint}>
+            <input className="control" value={value} onChange={(e) => onChange(e.target.value)} {...props} />
+        </Field>
+    )
+}
+
+export function SearchField({ placeholder, value, onChange }) {
+    return (
+        <div className="relative w-full sm:max-w-xs">
+            <Search className="pointer-events-none absolute top-3 left-3.5 text-muted" size={17} />
+            <input aria-label={placeholder} className="control px-10" placeholder={placeholder} maxLength={100}
+                value={value} onChange={(e) => onChange(e.target.value)} />
+            {value && <button className="icon-btn absolute top-0.5 right-1" aria-label="Clear search" onClick={() => onChange('')}><X /></button>}
         </div>
     )
 }
 
-export function TextInput({ label, value, onChange, multiline = false, autoFocus = false }) {
-    const Control = multiline ? 'textarea' : 'input'
+export function ProductImage({ url, large = false }) {
+    const [failed, setFailed] = useState('')
+    const valid = /^https?:\/\//i.test(url) && failed !== url
     return (
-        <Field label={label} filled={value !== ''}>
-            {(id) => (
-                <Control
-                    id={id}
-                    value={value}
-                    onChange={(e) => onChange(e.target.value)}
-                    data-autofocus={autoFocus || undefined}
-                    rows={multiline ? 3 : undefined}
-                    className={`block w-full px-3.5 py-[8.5px] outline-none ${multiline ? 'min-h-[86px] resize-none field-sizing-content' : ''}`}
-                />
-            )}
-        </Field>
+        <span className={`grid shrink-0 place-items-center overflow-hidden rounded-xl border border-divider bg-[#f5f7f6] text-[#84978e] ${large ? 'size-24' : 'size-11'}`}>
+            {valid
+                ? <img src={url} referrerPolicy="no-referrer" alt="" className="size-full object-cover" onError={() => setFailed(url)} />
+                : <ImageOff size={18} aria-label="No image available" />}
+        </span>
     )
 }
 
-export function SelectField({ label, value, onChange, options, disabled, helper, emptyLabel }) {
-    return (
-        <Field label={label} filled={value !== ''} disabled={disabled} helper={helper}>
-            {(id) => (
-                <>
-                    <select
-                        id={id}
-                        aria-describedby={helper ? id + '-help' : undefined}
-                        value={value}
-                        disabled={disabled}
-                        onChange={(e) => {
-                            const selected = options.find((o) => String(o.id) === e.target.value)
-                            onChange(selected?.id ?? '')
-                        }}
-                        className={`admin-select h-10 w-full cursor-pointer truncate pr-8 pl-3.5 outline-none disabled:cursor-default ${value === '' ? 'text-transparent' : 'disabled:text-black/38'}`}
-                    >
-                        <option className="text-ink" value="" hidden={!emptyLabel}>{emptyLabel}</option>
-                        {options.map((o) => <option className="text-ink" key={o.id} value={o.id}>{o.name}</option>)}
-                    </select>
-                    <svg className="pointer-events-none absolute top-2 right-[7px] size-6 fill-black/54 group-has-disabled:fill-black/26" viewBox="0 0 24 24" aria-hidden="true">
-                        <path d="M7 10h10l-5 5z" />
-                    </svg>
-                </>
-            )}
-        </Field>
-    )
+export function PriceField({ value, onChange, variant = false }) {
+    return <TextInput label={variant ? 'Variant price' : 'Base price'} type="number" inputMode="decimal"
+        min={variant ? '0' : '0.01'} max={variant ? '99999999.99' : undefined} step="0.01" required
+        placeholder="0.00" value={value} onChange={onChange} />
 }
