@@ -1,16 +1,9 @@
-import { Dialog, DialogTitle, DialogContent, DialogContentText, DialogActions, Button } from '@mui/material'
+import { FormDialog } from './Dialog.jsx'
 
-export default function ConfirmDialog({ open, title, message, confirmLabel = 'Delete', onConfirm, onClose }) {
+export default function ConfirmDialog({ title, message, onConfirm, onClose, confirmLabel = 'Delete' }) {
     return (
-        <Dialog open={open} onClose={onClose} maxWidth="xs" fullWidth>
-            <DialogTitle>{title}</DialogTitle>
-            <DialogContent>
-                <DialogContentText>{message}</DialogContentText>
-            </DialogContent>
-            <DialogActions sx={{ px: 3, pb: 2 }}>
-                <Button onClick={onClose}>Cancel</Button>
-                <Button color="error" variant="contained" onClick={onConfirm}>{confirmLabel}</Button>
-            </DialogActions>
-        </Dialog>
+        <FormDialog title={title} submitLabel={confirmLabel} onClose={onClose} onSave={onConfirm} danger>
+            <p className="leading-6 wrap-anywhere text-muted">{message}</p>
+        </FormDialog>
     )
 }

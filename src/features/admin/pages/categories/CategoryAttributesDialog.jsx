@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useState } from 'react'
-import {
-    Dialog, DialogTitle, DialogContent, DialogActions, Button, TextField, MenuItem,
-    Alert, Stack, Chip, Typography, FormControlLabel, Checkbox,
-} from '@mui/material'
+import Dialog from '../../components/Dialog.jsx'
+import { SelectField } from '../../components/Field.jsx'
+import { FormError } from '../../components/Feedback.jsx'
+import RemovableChip from '../../components/RemovableChip.jsx'
 import { categoryApi } from '../../api/categoryApi.js'
 import { attributeApi } from '../../api/attributeApi.js'
 
 // links attributes to ONE category (variants of its products can only use these)
-export default function CategoryAttributesDialog({ open, category, onClose }) {
+export default function CategoryAttributesDialog({ category, onClose }) {
     const [linked, setLinked] = useState([])   // attributes already on this category
     const [all, setAll] = useState([])         // every active attribute
     const [attributeId, setAttributeId] = useState('')
@@ -16,25 +16,17 @@ export default function CategoryAttributesDialog({ open, category, onClose }) {
     const [busy, setBusy] = useState(false)
 
     // ---------- load ----------
-    const load = useCallback(async () => {
-        if (!category) return
-        try {
-            const [l, a] = await Promise.all([
-                categoryApi.getAttributes(category.id),
-                attributeApi.getAll({ page: 1, limit: 100 }),
-            ])
+    const load = useCallback(() => {
+        return Promise.all([
+            categoryApi.getAttributes(category.id),
+            attributeApi.getAll({ page: 1, limit: 100 }),
+        ]).then(([l, a]) => {
             setLinked(l.data ?? l)
             setAll(a.data)
-        } catch (err) {
-            setError(err.message)
-        }
+        }).catch((err) => setError(err.message))
     }, [category])
 
-    useEffect(() => {
-        if (open) { setAttributeId(''); setRequired(false); setError(''); load() }
-    }, [open, load])
-
-    if (!category) return null
+    useEffect(() => { load() }, [load])
 
     // only attributes not linked yet
     const available = all.filter((a) => !linked.some((l) => l.id === a.id))
@@ -69,43 +61,37 @@ export default function CategoryAttributesDialog({ open, category, onClose }) {
     }
 
     return (
-        <Dialog open={open} onClose={onClose} maxWidth="xs" fullWidth>
-            <DialogTitle>{category.name} attributes</DialogTitle>
-            <DialogContent>
-                <Stack spacing={2} sx={{ pt: 1 }}>
-                    {error && <Alert severity="error">{error}</Alert>}
+        <Dialog title={`${category.name} attributes`} onClose={onClose}>
+            <div className="flex flex-col gap-4 pt-2">
+                <FormError message={error} />
+                {linked.length === 0
+                    ? <p>No attributes linked yet.</p>
+                    : (
+                        <div className="flex flex-wrap gap-2">
+                            {linked.map((a) => (
+                                <RemovableChip
+                                    key={a.id}
+                                    label={a.required ? `${a.name} (required)` : a.name}
+                                    primary={a.required}
+                                    onRemove={() => handleUnlink(a.id)}
+                                    disabled={busy}
+                                />
+                            ))}
+                        </div>
+                    )}
 
-                    {/* ---------- linked ---------- */}
-                    {linked.length === 0
-                        ? <Typography color="text.secondary">No attributes linked yet.</Typography>
-                        : (
-                            <Stack direction="row" spacing={1} useFlexGap flexWrap="wrap">
-                                {linked.map((a) => (
-                                    <Chip
-                                        key={a.id}
-                                        label={a.required ? `${a.name} (required)` : a.name}
-                                        color={a.required ? 'primary' : 'default'}
-                                        onDelete={() => handleUnlink(a.id)}
-                                        disabled={busy}
-                                    />
-                                ))}
-                            </Stack>
-                        )}
-
-                    {/* ---------- link a new one ---------- */}
-                    <TextField select size="small" label="Add attribute" value={attributeId} onChange={(e) => setAttributeId(e.target.value)}>
-                        {available.map((a) => <MenuItem key={a.id} value={a.id}>{a.name}</MenuItem>)}
-                    </TextField>
-                    <FormControlLabel
-                        control={<Checkbox checked={required} onChange={(e) => setRequired(e.target.checked)} />}
-                        label="Required for every variant"
+                <SelectField label="Add attribute" value={attributeId} onChange={setAttributeId} options={available} />
+                <label className="flex cursor-pointer items-center">
+                    <input
+                        className="m-3 size-[18px] cursor-pointer appearance-none rounded-xs border-2 border-muted checked:appearance-auto checked:accent-primary"
+                        type="checkbox"
+                        checked={required}
+                        onChange={(e) => setRequired(e.target.checked)}
                     />
-                    <Button variant="contained" onClick={handleLink} disabled={busy}>Link attribute</Button>
-                </Stack>
-            </DialogContent>
-            <DialogActions sx={{ px: 3, pb: 2 }}>
-                <Button onClick={onClose}>Done</Button>
-            </DialogActions>
+                    Required for every variant
+                </label>
+                <button className="btn btn-primary" onClick={handleLink} disabled={busy}>Link attribute</button>
+            </div>
         </Dialog>
     )
 }

@@ -1,68 +1,35 @@
-import { useEffect, useState } from 'react'
-import { Dialog, DialogTitle, DialogContent, DialogActions, Button, TextField, MenuItem, Alert, Stack } from '@mui/material'
+import { useState } from 'react'
+import { FormDialog } from '../../components/Dialog.jsx'
+import { TextInput, PriceField, Field, ProductImage } from '../../components/Field.jsx'
 
-// product = null  -> create mode, product = {...} -> edit mode
-export default function ProductFormDialog({ open, product, categories, onClose, onSave }) {
-    const isEdit = Boolean(product)
-    const [name, setName] = useState('')
-    const [description, setDescription] = useState('')
-    const [categoryId, setCategoryId] = useState('')
-    const [error, setError] = useState('')
-    const [saving, setSaving] = useState(false)
+export default function ProductFormDialog({ product, onClose, onSave }) {
+    const [name, setName] = useState(product?.name ?? '')
+    const [description, setDescription] = useState(product?.description ?? '')
+    const [price, setPrice] = useState(product?.price ?? '')
+    const [image, setImage] = useState(product?.image_url ?? '')
 
-    useEffect(() => {
-        if (open) {
-            setName(product?.name ?? '')
-            setDescription(product?.description ?? '')
-            setCategoryId(product?.category_id ?? '')
-            setError('')
-        }
-    }, [open, product])
-
-    async function handleSubmit(e) {
-        e.preventDefault()
-        if (!name.trim()) return setError('Enter a product name.')
-        if (categoryId === '') return setError('Choose a category.')
-
-        setSaving(true)
-        try {
-            await onSave({ name: name.trim(), description: description.trim(), category_id: categoryId })
-        } catch (err) {
-            setError(err.message)
-        } finally {
-            setSaving(false)
-        }
+    async function save() {
+        const text = description.trim()
+        if (!name.trim()) throw new Error('Enter a product name.')
+        if (!product && text && text.length < 3) throw new Error('Use at least three characters for the description.')
+        await onSave({ name: name.trim(), price: Number(price), description: text || null, image_url: image.trim() || null })
     }
 
     return (
-        <Dialog open={open} onClose={onClose} maxWidth="xs" fullWidth>
-            <DialogTitle>{isEdit ? 'Edit product' : 'New product'}</DialogTitle>
-            <DialogContent>
-                <form id="product-form" onSubmit={handleSubmit}>
-                    <Stack spacing={2} sx={{ pt: 1 }}>
-                        {error && <Alert severity="error">{error}</Alert>}
-                        <TextField label="Name" value={name} onChange={(e) => setName(e.target.value)} autoFocus />
-                        <TextField
-                            label="Description"
-                            value={description}
-                            onChange={(e) => setDescription(e.target.value)}
-                            multiline
-                            minRows={3}
-                        />
-                        <TextField select label="Category" value={categoryId} onChange={(e) => setCategoryId(e.target.value)}>
-                            {categories.map((c) => (
-                                <MenuItem key={c.id} value={c.id}>{c.name}</MenuItem>
-                            ))}
-                        </TextField>
-                    </Stack>
-                </form>
-            </DialogContent>
-            <DialogActions sx={{ px: 3, pb: 2 }}>
-                <Button onClick={onClose}>Cancel</Button>
-                <Button type="submit" form="product-form" variant="contained" disabled={saving}>
-                    {isEdit ? 'Save changes' : 'Create product'}
-                </Button>
-            </DialogActions>
-        </Dialog>
+        <FormDialog title={product ? 'Edit product' : 'New product'} onClose={onClose}
+            onSave={save} submitLabel={product ? 'Save changes' : 'Create product'}>
+            <TextInput label="Product name" value={name} onChange={setName} maxLength={255} required data-autofocus />
+            <PriceField value={price} onChange={setPrice} />
+            <Field label="Description" hint={product ? undefined : `${description.length} / 500`}>
+                <textarea className="control min-h-24" placeholder="Optional" value={description} maxLength={product ? undefined : 500}
+                    onChange={(e) => setDescription(e.target.value)} />
+            </Field>
+            <div className="flex items-end gap-3">
+                <div className="min-w-0 flex-1">
+                    <TextInput label="Image URL" type="url" pattern="https?://.+" placeholder="https://…" value={image} onChange={setImage} maxLength={2048} />
+                </div>
+                {image && <ProductImage url={image} />}
+            </div>
+        </FormDialog>
     )
 }
