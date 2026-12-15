@@ -4,6 +4,7 @@ import { categoryApi } from '../../api/categoryApi.js'
 import ConfirmDialog from '../../components/ConfirmDialog.jsx'
 import CategoryTable from './CategoryTable.jsx'
 import CategoryFormDialog from './CategoryFormDialog.jsx'
+import CategoryAttributesDialog from './CategoryAttributesDialog.jsx'
 
 export default function CategoriesPage() {
     const [rows, setRows] = useState([])
@@ -17,6 +18,7 @@ export default function CategoriesPage() {
     const [editing, setEditing] = useState(null)
     const [deleting, setDeleting] = useState(null)
     const [toast, setToast] = useState(null)
+    const [attrsFor, setAttrsFor] = useState(null)
 
     const notify = (message, severity = 'success') => setToast({ message, severity })
 
@@ -90,6 +92,7 @@ export default function CategoriesPage() {
                 onLimitChange={(n) => { setLimit(n); setPage(0) }}
                 onEdit={openEdit}
                 onDelete={setDeleting}
+                onAttributes={setAttrsFor}
             />
 
             <CategoryFormDialog
@@ -98,6 +101,12 @@ export default function CategoriesPage() {
                 parents={parents}
                 onClose={() => setFormOpen(false)}
                 onSave={handleSave}
+            />
+
+            <CategoryAttributesDialog
+                open={Boolean(attrsFor)}
+                category={attrsFor}
+                onClose={() => setAttrsFor(null)}
             />
 
             <ConfirmDialog
